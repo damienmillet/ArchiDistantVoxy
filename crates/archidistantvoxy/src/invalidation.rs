@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use pumpkin::plugin::api::events::block::{BlockBreakEvent, BlockPlaceEvent};
 use pumpkin::plugin::api::events::EventPriority;
-use pumpkin::plugin::{BoxFuture, EventHandler};
+use pumpkin::plugin::{BoxFuture, EventRoHandler};
 
 use lod_core::cache::SectionKey;
 
@@ -102,7 +102,7 @@ pub(crate) struct BlockPlaceHandler {
     worker: Arc<InvalidationWorker>,
 }
 
-impl EventHandler<BlockPlaceEvent> for BlockPlaceHandler {
+impl EventRoHandler<BlockPlaceEvent> for BlockPlaceHandler {
     fn handle<'a>(
         &'a self,
         _server: &'a Arc<pumpkin::server::Server>,
@@ -120,7 +120,7 @@ pub(crate) struct BlockBreakHandler {
     worker: Arc<InvalidationWorker>,
 }
 
-impl EventHandler<BlockBreakEvent> for BlockBreakHandler {
+impl EventRoHandler<BlockBreakEvent> for BlockBreakHandler {
     fn handle<'a>(
         &'a self,
         _server: &'a Arc<pumpkin::server::Server>,
@@ -147,19 +147,17 @@ pub(crate) fn register(
         return;
     }
     let worker = Arc::new(InvalidationWorker::new(Arc::clone(state), policy));
-    context.register_event(
+    context.register_event_nonblocking(
         Arc::new(BlockPlaceHandler {
             worker: Arc::clone(&worker),
         }),
         EventPriority::Low,
-        false,
     );
-    context.register_event(
+    context.register_event_nonblocking(
         Arc::new(BlockBreakHandler {
             worker: Arc::clone(&worker),
         }),
         EventPriority::Low,
-        false,
     );
     if policy == InvalidationPolicy::Periodic {
         tokio::spawn(async move {

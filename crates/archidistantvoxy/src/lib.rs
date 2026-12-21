@@ -17,7 +17,7 @@ use pumpkin::plugin::api::events::player::player_custom_payload::PlayerCustomPay
 use pumpkin::plugin::api::events::EventPriority;
 use pumpkin_util::permission::{Permission, PermissionDefault};
 use pumpkin_util::PermissionLvl;
-use pumpkin::plugin::{BoxFuture, EventHandler};
+use pumpkin::plugin::{BoxFuture, EventRoHandler};
 use pumpkin_api_macros::{plugin_impl, plugin_method};
 
 use lod_core::bytes::DecodeError;
@@ -40,7 +40,7 @@ impl ArchiDistantVoxyPlugin {
     #[allow(clippy::unnecessary_wraps, clippy::needless_pass_by_value)]
     #[plugin_method]
     fn on_load(&self, context: Arc<Context>) -> Result<(), String> {
-        context.register_event(Arc::clone(&self.handler), EventPriority::Normal, false);
+        context.register_event_nonblocking(Arc::clone(&self.handler), EventPriority::Normal);
         let config_path = context.get_data_folder().join("config.toml");
         let (config, warning) = config::Config::load(&config_path);
         if let Some(warning) = warning {
@@ -506,7 +506,7 @@ struct DhPayloadHandler {
     state: Arc<SharedState>,
 }
 
-impl EventHandler<PlayerCustomPayloadEvent> for DhPayloadHandler {
+impl EventRoHandler<PlayerCustomPayloadEvent> for DhPayloadHandler {
     fn handle<'a>(
         &'a self,
         server: &'a Arc<pumpkin::server::Server>,
