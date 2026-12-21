@@ -19,6 +19,16 @@ env:
 jobs:
   build-linux-arm:
     name: Build libarchidistantvoxy.so (linux arm64)
+    if: >-
+      github.event_name != 'push' ||
+      startsWith(github.ref, 'refs/tags/') ||
+      (
+        github.ref == 'refs/heads/main' &&
+        (
+          startsWith(github.event.head_commit.message, 'chore(main): release ') ||
+          contains(github.event.head_commit.message, 'release-please--branches--')
+        )
+      )
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
