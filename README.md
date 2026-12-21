@@ -2,10 +2,10 @@
 
 Server → client LOD (Level Of Detail) streaming plugin for the [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) Minecraft server (Rust).
 
-- Phase 1 target: **Distant Horizons 3.3.x** clients (network protocol no. 16).
-- Phase 2 target (optional): **Voxy + LOD Server Support (LSS)** clients.
+- **Phase 1**: **Distant Horizons 3.3.x** clients (network protocol no. 16).
+- **Phase 2** (optional): **Voxy + LOD Server Support (LSS)** clients.
 
-The full specification (scope, requirements, architecture, milestones, acceptance criteria, risks, decisions) lives in [SPEC.md](SPEC.md).
+Full specification (scope, architecture, milestones, acceptance criteria, risks, decisions): [SPEC.md](SPEC.md).
 
 ## Workspace layout
 
@@ -16,44 +16,60 @@ The full specification (scope, requirements, architecture, milestones, acceptanc
 
 ## Pinned Pumpkin version
 
-`0.3.0+26.4-26.70` (see `crates/archidistantvoxy/Cargo.toml`). Pumpkin has no stable API yet; every release of this project is built and validated against this exact tag (ENF-4).
+`0.3.0+26.4-26.70` (see `crates/archidistantvoxy/Cargo.toml`). Pumpkin has no stable API yet; every release of this project is built and validated against this exact tag.
 
-## Testing (receiving real LODs on a DH client)
+## Download & install
 
-The release workflow (`.github/workflows/release.yml`) builds the plugin on every push to `main` and uploads the artifacts:
+CI builds and uploads a single prebuilt binary: **`archidistantvoxy-linux-arm64`** (`libarchidistantvoxy.so`, for Raspberry Pi 3/4/5 and other ARM64 Linux boards).
 
-1. **Get the plugin binary** — on GitHub, *Actions → Release artifacts → latest successful run → Artifacts*: pick the build matching the machine running Pumpkin — `archidistantvoxy-linux-x86_64` (`libarchidistantvoxy.so`), `archidistantvoxy-linux-arm64` (`libarchidistantvoxy.so`, Raspberry Pi 3/4/5 and other ARM64 boards), `archidistantvoxy-windows-x86_64` (`archidistantvoxy.dll`) or `archidistantvoxy-macos-arm64` (`libarchidistantvoxy.dylib`, Apple Silicon M1–M5). The plugin binary must match the **server's** architecture, not the client's.
-2. **Get Pumpkin** `0.3.0+26.4-26.70` (from [Pumpkin's releases](https://github.com/Pumpkin-MC/Pumpkin/releases), tag matching the pin) and run it once so the configs are generated, then stop it.
-3. **Install the plugin**: drop the `.so`/`.dll` into the server's `plugins/` folder. Native plugins load by extension; the plugins system is enabled by default (`[plugins] enabled = true` in the advanced configuration). On Windows the DLL cannot be hot-unloaded, prefer a clean stop/start.
-4. **Client setup**: vanilla Minecraft (26.4–26.70 supported by the pin) + **Distant Horizons 3.3.4** only. DH is the only tested path; Voxy answers its handshake but gets `NOT_GENERATED` for now.
-5. **Join the server** and look at the horizon: DH should display distant terrain you never explored, filled progressively under the per-player throttle (defaults 500 KB/s for 2 minutes, then 200 KB/s).
-6. **Check the logs**: `archidistantvoxy` target lines show the session init, config, requests and generations; `/lod status` in-game reports the cache hit-rate and queues; `/lod pregen 64` pre-fills around spawn.
-7. **Restart the server** and confirm in the log that sections come from the persistent cache (`plugins/data/archidistantvoxy/lod-cache.db`) without regeneration.
+Grab it from *Actions → Release artifacts → latest successful run → Artifacts*, or from the [GitHub releases](https://github.com/damienmillet/ArchiDistantVoxy/releases) when a tag is published.
 
-Known first-run caveats: a section's first request pays the generation cost (~seconds per 64×64 section, off the tick); terrain divergence from vanilla rendering is expected to be minor but is exactly what this recette validates (spec acceptance criterion 3).
+> **Other platforms** (linux x86_64, windows x86_64, macos arm64) are **not built by CI**. See [Building for other platforms](#building-for-other-platforms) below to compile them yourself — the plugin binary must always match the **server's** architecture, not the client's.
+
+### Server setup
+
+1. **Get Pumpkin** `0.3.0+26.4-26.70` (from [Pumpkin's releases](https://github.com/Pumpkin-MC/Pumpkin/releases), tag matching the pin) and run it once so the configs are generated, then stop it.
+2. **Install the plugin**: drop `libarchidistantvoxy.so` into the server's `plugins/` folder. Native plugins load by extension; the plugins system is enabled by default (`[plugins] enabled = true` in the advanced configuration).
+3. **Client setup**: vanilla Minecraft (26.4–26.70 supported by the pin) + **Distant Horizons 3.3.4** only. DH is the only tested path; Voxy answers its handshake but gets `NOT_GENERATED` for now.
+4. **Join the server** and look at the horizon: DH should display distant terrain you never explored, filled progressively under the per-player throttle (defaults 500 KB/s for 2 minutes, then 200 KB/s).
+5. **Check the logs**: `archidistantvoxy` target lines show the session init, config, requests and generations; `/lod status` in-game reports the cache hit-rate and queues; `/lod pregen 64` pre-fills around spawn.
+6. **Restart the server** and confirm in the log that sections come from the persistent cache (`plugins/data/archidistantvoxy/lod-cache.db`) without regeneration.
+
+Known first-run caveats: a section's first request pays the generation cost (~seconds per 64×64 section, off the tick); terrain divergence from vanilla rendering is expected to be minor but is exactly what this recette validates.
 
 ## Building
 
 ```bash
-cargo test -p lod-core        # protocol + throttling unit tests
-cargo build -p archidistantvoxy --release   # produces the native plugin
+cargo test -p lod-core                              # protocol + throttling unit tests
+cargo build -p archidistantvoxy --release           # produces the native plugin for the host target
 ```
 
 Notes:
 
 - The plugin depends on `pumpkin-core` **renamed to `pumpkin`**: the `#[plugin_impl]` macro emits `pumpkin::plugin::*` paths.
 - `pumpkin-data` is a ~88 MB generated crate; building the plugin needs a machine with ≥ 8 GB RAM (or CI). Disable debug info (`CARGO_PROFILE_DEV_DEBUG=0`) to reduce rustc memory usage.
-- The built `libarchidistantvoxy.so` goes into the server's `plugins/` directory (native loader, enabled in Pumpkin's plugin config).
+- The built library goes into the server's `plugins/` directory (native loader, enabled in Pumpkin's plugin config).
+
+### Building for other platforms
+
+CI only produces the **linux-arm64** binary. To build for another target, cross-compile on your machine or use a matching runner:
+
+| Target | Triple | Output | Command |
+|---|---|---|---|
+| Linux x86_64 | `x86_64-unknown-linux-gnu` | `libarchidistantvoxy.so` | `cargo build -p archidistantvoxy --release --target x86_64-unknown-linux-gnu` |
+| Linux ARM64 | `aarch64-unknown-linux-gnu` | `libarchidistantvoxy.so` | `cargo build -p archidistantvoxy --release --target aarch64-unknown-linux-gnu` |
+| Windows x86_64 | `x86_64-pc-windows-msvc` | `archidistantvoxy.dll` | `cargo build -p archidistantvoxy --release --target x86_64-pc-windows-msvc` |
+| macOS ARM64 | `aarch64-apple-darwin` | `libarchidistantvoxy.dylib` | `cargo build -p archidistantvoxy --release --target aarch64-apple-darwin` |
+
+You will need the corresponding Rust target installed (`rustup target add <triple>`) and, for cross-compilation, the appropriate linker/toolchain for the target OS.
 
 ## Status
 
 - **M0 (spike)**: done — handshake messages (init/config/level-init/session-config/reject/close) round-trip tested in `lod-core`; plugin wires `PlayerCustomPayloadEvent` to the DH channel.
-- **M1 (MVP)**: done — persistent SQLite LOD cache (survives restarts, per-dimension), two-level RAM LRU cache, per-player throttled fragmented transfers, cancel support, update-only requests answered by timestamp comparison, clean refusal of unsupported protocols. LOD requests are served from cache; misses are rejected with a typed message until M2 wires terrain generation.
-- **M2 (on-demand generation)**: in progress — `lod-core` gained the incremental terrain capture (column/segment builder with sample budgets, port of the pumpkin-plugins capture); the plugin generates distant sections on cache miss via `pumpkin-world`'s `generate_single_chunk` (Features stage, outside the loaded area, deterministic from the seed), samples block states, biomes and surface heightmaps into DH materials, and serves the result through the throttled transfer queue. Generation runs on the Tokio blocking pool (ENF-2).
-- **M3 (operations)**: in progress — `/lod status` (cache size, RAM usage, hit-rate, sessions, queued transfers, pending generations — EF-8), `/lod pregen <radius>` (bounded to 1024 chunks, spawn-centered, skips cached sections — EF-6), `/lod resend <player>` (resend flag consumed on the next requests), `/lod purge-cache` (wipes both cache layers via the new BlobStore::clear), permissions `lod.admin` / `lod.pregen` (EF-10).
-- **M3 invalidation & config**: done — block place/break events invalidate the covering LOD section per a configurable policy (`immediate`/`periodic`/`disabled`, EF-7); TOML config at `plugins/data/archidistantvoxy/config.toml` (bandwidth budgets, login-sync duration, generation threads and sample budget, invalidation policy — EF-5/ENF-2/EF-7), parsed with serde and falling back to defaults.
-- **M3 complete**: the `periodic` invalidation policy flushes its dirty set every 30 seconds from a background task spawned in `on_load`.
-- **M4 (LSS/Voxy, minimal)**: done — the LSS wire protocol v20 is ported in `lod-core::lss` (channels, VarInt primitives, handshake, session config with the v16 legacy echo, batch chunk requests/responses, and the full v20 voxel-column encoder: identity dictionary, palettes, packed longs, light layers); the plugin routes `lss:*` channels on the same custom-payload event, completes the v20 handshake and answers batch requests. **License gate resolved: LSS is MIT** (© 2026 VoX), compatible with this project's GPL-3.0; the port credits the source. **Documented gap**: batch requests currently answer `NOT_GENERATED` per position — the LSS column builder needs pumpkin-world per-chunk sections (16×16 columns) while the DH cache stores 64×64 sections; wiring per-chunk column encoding is the remaining M4+ work, as is Voxy real-client validation.
+- **M1 (MVP)**: done — persistent SQLite LOD cache (survives restarts, per-dimension), two-level RAM LRU cache, per-player throttled fragmented transfers, cancel support, update-only requests answered by timestamp comparison, clean refusal of unsupported protocols.
+- **M2 (on-demand generation)**: in progress — incremental terrain capture, on-demand distant section generation via `pumpkin-world`'s `generate_single_chunk`, sampling of block states/biomes/heightmaps into DH materials, served through the throttled transfer queue on the Tokio blocking pool.
+- **M3 (operations)**: done — `/lod status`, `/lod pregen <radius>`, `/lod resend <player>`, `/lod purge-cache`, permissions `lod.admin` / `lod.pregen`; block place/break invalidation with configurable policy (`immediate`/`periodic`/`disabled`); TOML config at `plugins/data/archidistantvoxy/config.toml`.
+- **M4 (LSS/Voxy, minimal)**: done (protocol) — LSS wire protocol v20 ported in `lod-core::lss` (MIT © 2026 VoX, compatible with GPL-3.0); plugin routes `lss:*` channels and completes the v20 handshake. **Known gap**: batch requests currently answer `NOT_GENERATED` — per-chunk column encoding (16×16) still needs to be wired to the 64×64 DH cache, and real-client Voxy validation is pending.
 
 ## License
 
