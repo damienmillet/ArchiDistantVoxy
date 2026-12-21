@@ -15,6 +15,13 @@ env:
 jobs:
   lod-core:
     name: lod-core (test + clippy)
+    if: >-
+      github.event_name != 'push' ||
+      github.ref != 'refs/heads/main' ||
+      (
+        !startsWith(github.event.head_commit.message, 'chore(main): release ') &&
+        !contains(github.event.head_commit.message, 'release-please--branches--')
+      )
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +35,13 @@ jobs:
 
   plugin:
     name: archidistantvoxy (check + clippy)
+    if: >-
+      github.event_name != 'push' ||
+      github.ref != 'refs/heads/main' ||
+      (
+        !startsWith(github.event.head_commit.message, 'chore(main): release ') &&
+        !contains(github.event.head_commit.message, 'release-please--branches--')
+      )
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
