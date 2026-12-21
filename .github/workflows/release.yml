@@ -17,44 +17,6 @@ env:
   CARGO_NET_RETRY: 3
 
 jobs:
-  build-linux:
-    name: Build libarchidistantvoxy.so (linux x86_64)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Build release cdylib
-        run: cargo build -p archidistantvoxy --release
-      - name: Collect artifact
-        run: |
-          mkdir -p artifacts
-          cp target/release/libarchidistantvoxy.so artifacts/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: archidistantvoxy-linux-x86_64
-          path: artifacts/
-          if-no-files-found: error
-
-  build-windows:
-    name: Build archidistantvoxy.dll (windows x86_64)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Build release cdylib
-        run: cargo build -p archidistantvoxy --release
-      - name: Collect artifact
-        run: |
-          mkdir artifacts
-          copy target\release\archidistantvoxy.dll artifacts\
-      - uses: actions/upload-artifact@v4
-        with:
-          name: archidistantvoxy-windows-x86_64
-          path: artifacts/
-          if-no-files-found: error
-
   build-linux-arm:
     name: Build libarchidistantvoxy.so (linux arm64)
     runs-on: ubuntu-24.04-arm
@@ -74,30 +36,9 @@ jobs:
           path: artifacts/
           if-no-files-found: error
 
-  build-macos-arm:
-    name: Build libarchidistantvoxy.dylib (macos arm64)
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin
-      - uses: Swatinem/rust-cache@v2
-      - name: Build release cdylib for Apple Silicon
-        run: cargo build -p archidistantvoxy --release --target aarch64-apple-darwin
-      - name: Collect artifact
-        run: |
-          mkdir -p artifacts
-          cp target/aarch64-apple-darwin/release/libarchidistantvoxy.dylib artifacts/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: archidistantvoxy-macos-arm64
-          path: artifacts/
-          if-no-files-found: error
-
   release:
     name: Publish GitHub release
-    needs: [build-linux, build-windows, build-linux-arm, build-macos-arm]
+    needs: [build-linux-arm]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -107,11 +48,8 @@ jobs:
       - name: Collect release assets
         run: |
           mkdir -p release-assets
-          cp artifacts/archidistantvoxy-linux-x86_64/libarchidistantvoxy.so release-assets/archidistantvoxy-linux-x86_64.so
           cp artifacts/archidistantvoxy-linux-arm64/libarchidistantvoxy.so release-assets/archidistantvoxy-linux-arm64.so
-          cp artifacts/archidistantvoxy-windows-x86_64/archidistantvoxy.dll release-assets/archidistantvoxy-windows-x86_64.dll
-          cp artifacts/archidistantvoxy-macos-arm64/libarchidistantvoxy.dylib release-assets/archidistantvoxy-macos-arm64.dylib
-      - name: Create the GitHub release with the binaries
+      - name: Create the GitHub release with the binary
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
