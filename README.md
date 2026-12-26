@@ -16,7 +16,7 @@ Full specification (scope, architecture, milestones, acceptance criteria, risks,
 
 ## Pinned Pumpkin version
 
-`0.3.0+26.4-26.70` (see `crates/archidistantvoxy/Cargo.toml`). Pumpkin has no stable API yet; every release of this project is built and validated against this exact tag.
+`0.3.1+26.4.1-26.70` (see `crates/archidistantvoxy/Cargo.toml`). Pumpkin has no stable API yet; every release of this project is built and validated against this exact tag.
 
 ## Download & install
 
@@ -28,9 +28,9 @@ Grab it from *Actions → Release artifacts → latest successful run → Artifa
 
 ### Server setup
 
-1. **Get Pumpkin** `0.3.0+26.4-26.70` (from [Pumpkin's releases](https://github.com/Pumpkin-MC/Pumpkin/releases), tag matching the pin) and run it once so the configs are generated, then stop it.
+1. **Get Pumpkin** `0.3.1+26.4.1-26.70` (from [Pumpkin's releases](https://github.com/Pumpkin-MC/Pumpkin/releases), tag matching the pin) and run it once so the configs are generated, then stop it.
 2. **Install the plugin**: drop `libarchidistantvoxy.so` into the server's `plugins/` folder. Native plugins load by extension; the plugins system is enabled by default (`[plugins] enabled = true` in the advanced configuration).
-3. **Client setup**: vanilla Minecraft (26.4–26.70 supported by the pin) + **Distant Horizons 3.3.4** only. DH is the only tested path; Voxy answers its handshake but gets `NOT_GENERATED` for now.
+3. **Client setup**: vanilla Minecraft (26.4.1–26.70 supported by the pin) + **Distant Horizons 3.3.4** only. DH is the only tested path; Voxy answers its handshake but gets `NOT_GENERATED` for now.
 4. **Join the server** and look at the horizon: DH should display distant terrain you never explored, filled progressively under the per-player throttle (defaults 500 KB/s for 2 minutes, then 200 KB/s).
 5. **Check the logs**: `archidistantvoxy` target lines show the session init, config, requests and generations; `/lod status` in-game reports the cache hit-rate and queues; `/lod pregen 64` pre-fills around spawn.
 6. **Restart the server** and confirm in the log that sections come from the persistent cache (`plugins/data/archidistantvoxy/lod-cache.db`) without regeneration.
