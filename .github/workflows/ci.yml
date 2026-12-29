@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
   # Reduce rustc memory usage: pumpkin-data is a very large generated crate.
@@ -23,8 +30,9 @@ jobs:
         !contains(github.event.head_commit.message, 'release-please--branches--')
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -34,7 +42,7 @@ jobs:
       - run: cargo clippy -p lod-core --features sqlite --all-targets -- -D warnings
 
   plugin:
-    name: archidistantvoxy (check + clippy)
+    name: archidistantvoxy (clippy)
     if: >-
       github.event_name != 'push' ||
       github.ref != 'refs/heads/main' ||
@@ -43,11 +51,11 @@ jobs:
         !contains(github.event.head_commit.message, 'release-please--branches--')
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check -p archidistantvoxy
       - run: cargo clippy -p archidistantvoxy -- -D warnings
