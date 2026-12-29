@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
   # Reduce rustc memory usage: pumpkin-data is a very large generated crate.
@@ -23,8 +26,9 @@ jobs:
         !contains(github.event.head_commit.message, 'release-please--branches--')
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -43,8 +47,9 @@ jobs:
         !contains(github.event.head_commit.message, 'release-please--branches--')
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
