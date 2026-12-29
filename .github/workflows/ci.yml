@@ -14,6 +14,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  CARGO_BUILD_WARNINGS: deny
   # Reduce rustc memory usage: pumpkin-data is a very large generated crate.
   CARGO_PROFILE_DEV_DEBUG: 0
   CARGO_PROFILE_DEV_INCREMENTAL: false
@@ -39,7 +40,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p lod-core
       - run: cargo test -p lod-core --features sqlite
-      - run: cargo clippy -p lod-core --features sqlite --all-targets -- -D warnings
+      - run: cargo clippy -p lod-core --features sqlite --all-targets
 
   plugin:
     name: archidistantvoxy (clippy)
@@ -58,4 +59,4 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy -p archidistantvoxy -- -D warnings
+      - run: cargo clippy -p archidistantvoxy
