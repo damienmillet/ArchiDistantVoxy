@@ -39,10 +39,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p lod-core
       - run: cargo test -p lod-core --features sqlite
-      - name: Clippy lod-core
-        env:
-          CARGO_BUILD_WARNINGS: deny
-        run: cargo clippy -p lod-core --features sqlite --all-targets
+      - run: cargo clippy -p lod-core --features sqlite --all-targets -- -D warnings
 
   plugin:
     name: archidistantvoxy (clippy)
@@ -61,7 +58,4 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Clippy archidistantvoxy
-        env:
-          CARGO_BUILD_WARNINGS: deny
-        run: cargo clippy -p archidistantvoxy
+      - run: cargo clippy -p archidistantvoxy -- -D warnings
